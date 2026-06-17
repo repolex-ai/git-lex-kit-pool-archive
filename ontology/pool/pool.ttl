@@ -1,4 +1,4 @@
-@prefix lex-o: <https://repolex.ai/ontology/lex-upper/> .
+@prefix lex-o: <https://repolex.ai/ontology/lex-o/> .
 @prefix pool:  <https://repolex.ai/ontology/kit/pool/> .
 @prefix owl:   <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -42,7 +42,7 @@
 <https://repolex.ai/ontology/kit/pool/>
     a owl:Ontology ;
     rdfs:label "Pool kit ontology" ;
-    owl:versionInfo "0.1.0" ;
+    owl:versionInfo "0.1.1" ;
     rdfs:comment "Substrate-layer ontology for the Pool content-addressed media + RDF graph + vector index backend. Ships base-tier with git-lex." .
 
 # =============================================================================
@@ -51,8 +51,9 @@
 
 pool:Blob
     a owl:Class ;
+    lex-o:instantiation "abstract" ;
     rdfs:label "Blob" ;
-    rdfs:comment "A content-addressed byte-identity. Identified by its SHA-256 hash (pool:cid). Concrete subclasses (Image, Document) add format-specific properties." .
+    rdfs:comment "A content-addressed byte-identity. Identified by its SHA-256 hash (pool:cid). Concrete subclasses (Image, Document) add format-specific properties. Abstract: instances are never bare pool:Blob; always a concrete subclass." .
 
 # pool:cid — the content-addressed identifier in `sha256:<hex>` form. This
 # matches Pool's wire format end-to-end (EXIF stamp, vector-row keys, IRI
@@ -102,8 +103,9 @@ pool:mimeType
 pool:Image
     a owl:Class ;
     rdfs:subClassOf pool:Blob ;
+    lex-o:instantiation "graph-only" ;
     rdfs:label "Image" ;
-    rdfs:comment "A raster image (PNG, JPEG, WebP, etc.). The original Pool use case. Width/height are intrinsic to the bytes, NOT scene-level fields — those belong to the domain kit (e.g. copia:Moment)." .
+    rdfs:comment "A raster image (PNG, JPEG, WebP, etc.). The original Pool use case. Width/height are intrinsic to the bytes, NOT scene-level fields — those belong to the domain kit (e.g. copia:Moment). Graph-only: Pool's walker emits these directly to the graph; no human .md authoring." .
 
 # pool:width — pixel width of the decoded image. Substrate-level: it's a
 # property of the bytes, not of the scene. CoPIA's old copia:width was
@@ -130,8 +132,9 @@ pool:height
 pool:Document
     a owl:Class ;
     rdfs:subClassOf pool:Blob ;
+    lex-o:instantiation "graph-only" ;
     rdfs:label "Document" ;
-    rdfs:comment "A document whose primary content is text. PDFs in v0.1.0. Future text-document formats (EPUB, structured HTML) ride this class. v0.1.0 stays minimal — text extraction, layout awareness, per-page structure are NOT in scope until queries justify them." .
+    rdfs:comment "A document whose primary content is text. PDFs in v0.1.0. Future text-document formats (EPUB, structured HTML) ride this class. v0.1.0 stays minimal — text extraction, layout awareness, per-page structure are NOT in scope until queries justify them. Graph-only: Pool's ingest path emits these directly; no human .md authoring." .
 
 # pool:pageCount — number of pages for paginated documents (PDFs have it,
 # EPUBs eventually). Single integer; the per-page representation is a later
