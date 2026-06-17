@@ -1,0 +1,144 @@
+@prefix lex-o: <https://repolex.ai/ontology/lex-upper/> .
+@prefix pool:  <https://repolex.ai/ontology/kit/pool/> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+# =============================================================================
+# POOL KIT ONTOLOGY (v0.1.0)
+# =============================================================================
+# Substrate-layer ontology for Pool (the content-addressed media + RDF graph +
+# vector index backend that ships alongside git-lex). This kit is base-tier:
+# installed automatically with git-lex, like soul. It exists so that Pool's
+# own predicates have an ontology home — the same gate principle that kit-copia
+# enforces for moments now applies to Pool's substrate predicates.
+#
+# A pool:Blob is the content-addressed byte-identity for any media stored in
+# Pool. Two subclasses ship in v0.1.0:
+#
+#   pool:Image    raster images (PNG, JPEG, WebP, etc.) — the original Pool
+#                 use case (CoPIA generative renders, dropped screenshots,
+#                 reference images for any agent)
+#
+#   pool:Document binary documents whose primary content is text — PDFs in
+#                 the first wave. Carries pageCount + mimeType. Future
+#                 extensions (per-page text, layout, citations) are NOT in
+#                 v0.1.0 — keep the ontology small until queries justify it.
+#
+# Video and audio are intentionally absent. The "container of frames /
+# samples" complexity (per-frame embeddings, transcripts, segments) doesn't
+# fit-the-substrate; it pulls toward becoming its own project. Defer until
+# a real use case emerges.
+#
+# Kit: pool   ·   Namespace: pool: = https://repolex.ai/ontology/kit/pool/
+#
+# Foldering: every owl:Class in this namespace creates a /Pool/<Class> folder
+# (Pool/Blob, Pool/Image, Pool/Document). In practice Pool itself writes
+# instances directly to the graph (not as authored .md files), so these
+# folders may stay empty in agent repos — until the foldering-suppression
+# annotation lands (queued git-lex-side), they're empty-but-harmless.
+
+<https://repolex.ai/ontology/kit/pool/>
+    a owl:Ontology ;
+    rdfs:label "Pool kit ontology" ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:comment "Substrate-layer ontology for the Pool content-addressed media + RDF graph + vector index backend. Ships base-tier with git-lex." .
+
+# =============================================================================
+# CLASS: Blob — the byte-identity for any media stored in Pool
+# =============================================================================
+
+pool:Blob
+    a owl:Class ;
+    rdfs:label "Blob" ;
+    rdfs:comment "A content-addressed byte-identity. Identified by its SHA-256 hash (pool:cid). Concrete subclasses (Image, Document) add format-specific properties." .
+
+# pool:cid — the content-addressed identifier in `sha256:<hex>` form. This
+# matches Pool's wire format end-to-end (EXIF stamp, vector-row keys, IRI
+# bridge `<urn:sha256:<hex>>`). Every Blob has exactly one cid.
+pool:cid
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Blob ;
+    rdfs:range xsd:string ;
+    rdfs:label "cid" ;
+    rdfs:comment "Content-addressed identifier in 'sha256:<hex>' form. The IRI form is <urn:sha256:<hex>>; the string form is what appears in EXIF and on the wire." .
+
+# pool:blobPath — relative path of the byte file under blob_root. Pool
+# stores by reference (does NOT copy or move bytes); this triple is the
+# pointer. Outside blob_root → hard error at put time.
+pool:blobPath
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Blob ;
+    rdfs:range xsd:string ;
+    rdfs:label "blobPath" ;
+    rdfs:comment "Relative path of the byte file under the Pool's blob_root. Pool stores by reference, not by copy." .
+
+# pool:createdAt — ISO-8601 timestamp of when Pool first saw this blob
+# (NOT the blob's filesystem mtime, which can drift; NOT the embedded EXIF
+# timestamp, which lives in the domain kit's metadata). This is the
+# Pool-canonical "first observed" anchor.
+pool:createdAt
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Blob ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "createdAt" ;
+    rdfs:comment "ISO-8601 timestamp of when Pool first indexed this blob. The Pool-canonical 'first observed' anchor — not filesystem mtime, not embedded EXIF." .
+
+# pool:mimeType — IANA media type. Carried at the Blob level (not on
+# subclasses) because mime-sniffing is a Blob-level operation and a blob's
+# mime fundamentally identifies its kind.
+pool:mimeType
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Blob ;
+    rdfs:range xsd:string ;
+    rdfs:label "mimeType" ;
+    rdfs:comment "IANA media type (e.g. 'image/png', 'application/pdf'). The blob's kind, in the universal vocabulary." .
+
+# =============================================================================
+# CLASS: Image — raster image subclass of Blob
+# =============================================================================
+
+pool:Image
+    a owl:Class ;
+    rdfs:subClassOf pool:Blob ;
+    rdfs:label "Image" ;
+    rdfs:comment "A raster image (PNG, JPEG, WebP, etc.). The original Pool use case. Width/height are intrinsic to the bytes, NOT scene-level fields — those belong to the domain kit (e.g. copia:Moment)." .
+
+# pool:width — pixel width of the decoded image. Substrate-level: it's a
+# property of the bytes, not of the scene. CoPIA's old copia:width was
+# misplaced and migrates here.
+pool:width
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Image ;
+    rdfs:range xsd:integer ;
+    rdfs:label "width" ;
+    rdfs:comment "Pixel width of the decoded image." .
+
+# pool:height — pixel height of the decoded image. Same rationale as width.
+pool:height
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Image ;
+    rdfs:range xsd:integer ;
+    rdfs:label "height" ;
+    rdfs:comment "Pixel height of the decoded image." .
+
+# =============================================================================
+# CLASS: Document — text-bearing document subclass of Blob
+# =============================================================================
+
+pool:Document
+    a owl:Class ;
+    rdfs:subClassOf pool:Blob ;
+    rdfs:label "Document" ;
+    rdfs:comment "A document whose primary content is text. PDFs in v0.1.0. Future text-document formats (EPUB, structured HTML) ride this class. v0.1.0 stays minimal — text extraction, layout awareness, per-page structure are NOT in scope until queries justify them." .
+
+# pool:pageCount — number of pages for paginated documents (PDFs have it,
+# EPUBs eventually). Single integer; the per-page representation is a later
+# concern.
+pool:pageCount
+    a owl:DatatypeProperty ;
+    rdfs:domain pool:Document ;
+    rdfs:range xsd:integer ;
+    rdfs:label "pageCount" ;
+    rdfs:comment "Number of pages in the document." .

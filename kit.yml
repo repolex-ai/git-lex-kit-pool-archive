@@ -1,0 +1,24 @@
+# git-lex kit configuration
+# Pool kit — substrate-layer ontology for the Pool content-addressed media
+# + RDF graph + vector index backend. Ships base-tier alongside git-lex.
+#
+# Why base-tier (no scope: optional): Pool is part of the Subtexture
+# substrate alongside git-lex; every soul-repo should be able to reason
+# about Blob/Image/Document predicates whether or not it actively runs
+# Pool. The ontology cost is small (4 classes, ~7 properties) and the
+# alternative — agents queryable about images but missing the vocabulary
+# — is worse.
+
+name: pool
+
+# Folder installation — create class folders from the ontology.
+# In practice Pool writes instances directly to the graph (not as authored
+# .md files), so these folders may stay empty in most agent repos. That's
+# fine — empty folders are harmless until the foldering-suppression
+# annotation lands git-lex-side.
+install folders: true
+folder base: Pool
+folder ontology: pool.ttl
+
+# No init prompts — pool is a substrate vocabulary, not an identity kit.
+init_prompts: []
