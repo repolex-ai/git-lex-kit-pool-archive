@@ -42,7 +42,7 @@
 <https://repolex.ai/ontology/kit/pool/>
     a owl:Ontology ;
     rdfs:label "Pool kit ontology" ;
-    owl:versionInfo "0.1.1" ;
+    owl:versionInfo "0.1.2" ;
     rdfs:comment "Substrate-layer ontology for the Pool content-addressed media + RDF graph + vector index backend. Ships base-tier with git-lex." .
 
 # =============================================================================
@@ -104,6 +104,7 @@ pool:Image
     a owl:Class ;
     rdfs:subClassOf pool:Blob ;
     lex-o:instantiation "graph-only" ;
+    lex-o:okfType "Image" ;
     rdfs:label "Image" ;
     rdfs:comment "A raster image (PNG, JPEG, WebP, etc.). The original Pool use case. Width/height are intrinsic to the bytes, NOT scene-level fields — those belong to the domain kit (e.g. copia:Moment). Graph-only: Pool's walker emits these directly to the graph; no human .md authoring." .
 
@@ -133,6 +134,7 @@ pool:Document
     a owl:Class ;
     rdfs:subClassOf pool:Blob ;
     lex-o:instantiation "graph-only" ;
+    lex-o:okfType "Document" ;
     rdfs:label "Document" ;
     rdfs:comment "A document whose primary content is text. PDFs in v0.1.0. Future text-document formats (EPUB, structured HTML) ride this class. v0.1.0 stays minimal — text extraction, layout awareness, per-page structure are NOT in scope until queries justify them. Graph-only: Pool's ingest path emits these directly; no human .md authoring." .
 
