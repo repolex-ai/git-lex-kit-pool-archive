@@ -1,13 +1,14 @@
 # git-lex kit configuration
-# Pool kit — substrate-layer ontology for the Pool content-addressed media
-# + RDF graph + vector index backend. Ships base-tier alongside git-lex.
+# Pool kit — substrate-layer ontology + hooks for the Pool content-addressed
+# media + RDF graph + vector index backend. An OPT-IN add-on: a soul installs
+# it (`git lex kit-add pool`) only if it actually runs Pool.
 #
-# Why base-tier (no scope: optional): Pool is part of the Subtexture
-# substrate alongside git-lex; every soul-repo should be able to reason
-# about Blob/Image/Document predicates whether or not it actively runs
-# Pool. The ontology cost is small (4 classes, ~7 properties) and the
-# alternative — agents queryable about images but missing the vocabulary
-# — is worse.
+# Scope — required by `git lex kit-add`. 'optional' = additive layer that
+# lands on top of the repo's domain (soul/squad/lab) kit, exactly like copia.
+# Pool is NOT anyone's primary identity, so it must not be a domain kit.
+# It ships hooks (Stop-pool-moment, UserPromptSubmit-pool-share) that only make
+# sense for a soul that runs Pool — which is precisely why it's opt-in, not base.
+scope: optional
 
 name: pool
 
