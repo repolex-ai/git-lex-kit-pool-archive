@@ -51,7 +51,7 @@ fi
 PAYLOAD="$(cat)"
 
 # Where the copia engine lives (the share_hook worker). Override via COPIA_REPO.
-COPIA_REPO="${COPIA_REPO:-$HOME/repos/shoresinger/copia}"
+COPIA_REPO="${COPIA_REPO:-$HOME/repos/repolex-ai/copia}"
 
 if [ -d "$COPIA_REPO" ]; then
     # Fire-and-forget so iris.see (~9s) never blocks the prompt. The worker re-reads
