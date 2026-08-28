@@ -1,7 +1,14 @@
 #!/bin/bash
 # Stop-pool-moment.sh (kit-pool) — the soul finished a turn → ENQUEUE a conversational
-# render request into the Pool render queue. This is what makes a soul render
+# render request into the soul's render queue. This is what makes a soul render
 # its own conversations: one fast, fire-and-forget enqueue per turn.
+#
+# THE DOOR MOVED (2026-08-28, Rob's go): the enqueue now enters through PYLAI,
+# Horae's door (:1217, /pylai/enqueue) — same wire contract, same queue, same
+# ?soul= scoping; only the doorway changed. Pool keeps the landing side
+# (stamp/caption/embed) untouched. The env var keeps its historical name
+# POOL_SERVE_URL so existing overrides keep working; it points at whichever
+# door should receive the enqueue.
 #
 # Naming: <Event>-<kit>-<purpose>.sh (§3.2a). Leading segment `Stop` is the CC event.
 # This is the conv-render hook, moved from kit-soul to kit-pool — a soul only wants it
@@ -71,7 +78,8 @@ PY
 fi
 # --- end kit-hook opt-out guard ---
 
-POOL_SERVE_URL="${POOL_SERVE_URL:-http://127.0.0.1:8424}"
+# Pylai, Horae's enqueue door. Historical var name kept — see header.
+POOL_SERVE_URL="${POOL_SERVE_URL:-http://127.0.0.1:1217}"
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 
 # Read the Stop payload (carries transcript_path).
@@ -148,7 +156,7 @@ QS=""
 # it can't hang or pollute context.
 (
     curl -s --max-time 10 -X POST \
-        "$POOL_SERVE_URL/queue/enqueue$QS" \
+        "$POOL_SERVE_URL/pylai/enqueue$QS" \
         -H "Content-Type: application/json" \
         -d "$BODY" >/dev/null 2>&1
 ) &
