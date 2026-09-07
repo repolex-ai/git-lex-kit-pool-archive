@@ -1,149 +1,85 @@
-@prefix lex-o: <https://repolex.ai/ontology/lex-o/> .
-@prefix pool:  <https://repolex.ai/ontology/kit/pool/> .
-@prefix owl:   <http://www.w3.org/2002/07/owl#> .
-@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
-
 # =============================================================================
-# POOL KIT ONTOLOGY (v0.1.0)
+# pool.ttl — DRAFT v0.1 — Pool multimedia-store ontology
+# Namespace: https://repolex.ai/ontology/pool/   (trailing slash — matches the
+#            POOL_NS constant the Rust already commits to: src/lib.rs:37)
+# Author: w4r3z (Day 48, 2026-07-03).  Status: v0.1 — the HOME, minimal.
+#
+# WHY THIS EXISTS (Day 48, with Rob):
+#   Pool had NO ontology. Its model was encoded implicitly in Rust and worked, so
+#   the formal .ttl never got written — meanwhile CoPIA's copia.ttl became the
+#   de-facto Pool spec (saturated with cid/blob/region/vector concepts that are
+#   really Pool's). That is coupling debt. Weave is about to become a second
+#   graph-contributor, so the shared standard is now structural. This file
+#   establishes Pool's OWN language, in Pool's OWN repo, per the established
+#   pattern (weave/ontology/weave/weave.ttl, git-lex-kit-*/ontology/<kit>/…).
+#
+# GROUNDED IN REAL DATA, not the spec or memory: these are EXACTLY the pool:
+#   predicates the running code already emits (grep'd src/: pool:cid,
+#   pool:blobPath, pool:createdAt — added directly in Pool::put, see
+#   lib.rs:74-75). This file FORMALIZES what Pool already writes; it does not
+#   invent vocabulary.
+#
+# SCOPE (v0.1 — deliberately minimal, the HOME only):
+#   The generic core of a content-addressed multimedia store: an Object, its
+#   content id, its blob path, its creation time. NOTHING app-specific.
+#
+# NORTH STAR (2026_07_03_ENGINE_DECOUPLING_AND_STORAGE_LAYOUT.md):
+#   Pool is a STANDALONE product. Any multimedia app can sit on it, with or
+#   without CoPIA/git-lex. The dependency arrow is one-directional: consumers
+#   need Pool; Pool needs no one. So this ontology must NOT reference copia:,
+#   soul:, Moment, or any consumer concept. Pool does not know they exist.
+#
+# THE ASSOCIATION (how a consumer joins WITHOUT coupling):
+#   A consumer (e.g. CoPIA) co-stamps its OWN id on the same object, in its OWN
+#   namespace (copia:moment_id), alongside pool:cid. Two independent ids on one
+#   object; neither defined in terms of the other. The join is co-presence, not
+#   a shared identity and not a directed edge. pool.ttl declares only pool:cid;
+#   the consumer's id lives in the consumer's ontology.
+#
+# DEFERRED (Phase F of the decoupling spec — "home before furniture"):
+#   region / vector / embedding / caption / see are generic-to-multimedia and
+#   BELONG here eventually, but they currently live in copia.ttl (accreted there
+#   by default, no home to go to). Migrating them out is a separate, later pass;
+#   this file is only the home so that migration has somewhere to land.
 # =============================================================================
-# Substrate-layer ontology for Pool (the content-addressed media + RDF graph +
-# vector index backend that ships alongside git-lex). This kit is base-tier:
-# installed automatically with git-lex, like soul. It exists so that Pool's
-# own predicates have an ontology home — the same gate principle that kit-copia
-# enforces for moments now applies to Pool's substrate predicates.
-#
-# A pool:Blob is the content-addressed byte-identity for any media stored in
-# Pool. Two subclasses ship in v0.1.0:
-#
-#   pool:Image    raster images (PNG, JPEG, WebP, etc.) — the original Pool
-#                 use case (CoPIA generative renders, dropped screenshots,
-#                 reference images for any agent)
-#
-#   pool:Document binary documents whose primary content is text — PDFs in
-#                 the first wave. Carries pageCount + mimeType. Future
-#                 extensions (per-page text, layout, citations) are NOT in
-#                 v0.1.0 — keep the ontology small until queries justify it.
-#
-# Video and audio are intentionally absent. The "container of frames /
-# samples" complexity (per-frame embeddings, transcripts, segments) doesn't
-# fit-the-substrate; it pulls toward becoming its own project. Defer until
-# a real use case emerges.
-#
-# Kit: pool   ·   Namespace: pool: = https://repolex.ai/ontology/kit/pool/
-#
-# Foldering: every owl:Class in this namespace creates a /Pool/<Class> folder
-# (Pool/Blob, Pool/Image, Pool/Document). In practice Pool itself writes
-# instances directly to the graph (not as authored .md files), so these
-# folders may stay empty in agent repos — until the foldering-suppression
-# annotation lands (queued git-lex-side), they're empty-but-harmless.
 
-<https://repolex.ai/ontology/kit/pool/>
+@prefix pool: <https://repolex.ai/ontology/pool/> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://repolex.ai/ontology/pool/>
     a owl:Ontology ;
-    rdfs:label "Pool kit ontology" ;
-    owl:versionInfo "0.1.2" ;
-    rdfs:comment "Substrate-layer ontology for the Pool content-addressed media + RDF graph + vector index backend. Ships base-tier with git-lex." .
+    rdfs:label "Pool multimedia-store ontology" ;
+    rdfs:comment "The generic ontology of a content-addressed multimedia store with a graph and a SPARQL-gated vector index. Standalone: references no consumer application. v0.2 — pixel-domain cid (metadata-stable identity)." ;
+    owl:versionInfo "0.2.0" .
 
 # =============================================================================
-# CLASS: Blob — the byte-identity for any media stored in Pool
+# CORE CLASS
 # =============================================================================
 
-pool:Blob
-    a owl:Class ;
-    lex-o:instantiation "abstract" ;
-    rdfs:label "Blob" ;
-    rdfs:comment "A content-addressed byte-identity. Identified by its SHA-256 hash (pool:cid). Concrete subclasses (Image, Document) add format-specific properties. Abstract: instances are never bare pool:Blob; always a concrete subclass." .
+pool:Object a owl:Class ;
+    rdfs:label "Pool object" ;
+    rdfs:comment "A single content-addressed item stored in Pool (an image, video, or any blob). Its identity is its content id (pool:cid). A consumer application may co-stamp its own id on the same object (e.g. copia:moment_id) — that is the association, and it does not make the Object depend on the consumer." .
 
-# pool:cid — the content-addressed identifier in `sha256:<hex>` form. This
-# matches Pool's wire format end-to-end (EXIF stamp, vector-row keys, IRI
-# bridge `<urn:sha256:<hex>>`). Every Blob has exactly one cid.
-pool:cid
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Blob ;
+# =============================================================================
+# CORE PROPERTIES — exactly the pool: predicates Pool::put emits today
+# =============================================================================
+
+pool:cid a owl:DatatypeProperty ;
+    rdfs:label "content id" ;
+    rdfs:domain pool:Object ;
+    rdfs:comment "The object's content-addressed identity: sha256 of the PIXEL DATA, stable across metadata edits. CANONICAL (v0.2, Day 54, cross-repo contract w/ OpenIris eye.py:280): sha256 of the decoded pixel buffer normalized to 8-bit RGB (no alpha), row-major top-to-bottom, 3 bytes/pixel in R,G,B order. Palette expanded; grayscale replicated to R=G=B; alpha stripped; 16-bit downsampled to the high byte. Matches PIL Image.convert(\"RGB\").tobytes(). Pinned by tests/fixtures/pixelcid/. Because the address is the PIXELS, a recaption/re-see/pose-add leaves pool:cid UNCHANGED — metadata is annotation on a stable identity, so a metadata edit never rotates the cid or forces a filename rename. This is Pool's identity for the object — content-addressing is a STORAGE concept and belongs to Pool. A consumer's id (e.g. copia:momentId) is a SEPARATE, independent id in the consumer's namespace." .
+
+pool:blobPath a owl:DatatypeProperty ;
+    rdfs:label "blob path" ;
+    rdfs:domain pool:Object ;
     rdfs:range xsd:string ;
-    rdfs:label "cid" ;
-    rdfs:comment "Content-addressed identifier in 'sha256:<hex>' form. The IRI form is <urn:sha256:<hex>>; the string form is what appears in EXIF and on the wire." .
+    rdfs:comment "The object's on-disk location within the Pool blob tree, relative to the Pool root. Emitted by Pool::put. The vector sidecar (.npy) mirrors this path — see embed-on-see contract." .
 
-# pool:blobPath — relative path of the byte file under blob_root. Pool
-# stores by reference (does NOT copy or move bytes); this triple is the
-# pointer. Outside blob_root → hard error at put time.
-pool:blobPath
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Blob ;
-    rdfs:range xsd:string ;
-    rdfs:label "blobPath" ;
-    rdfs:comment "Relative path of the byte file under the Pool's blob_root. Pool stores by reference, not by copy." .
-
-# pool:createdAt — ISO-8601 timestamp of when Pool first saw this blob
-# (NOT the blob's filesystem mtime, which can drift; NOT the embedded EXIF
-# timestamp, which lives in the domain kit's metadata). This is the
-# Pool-canonical "first observed" anchor.
-pool:createdAt
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Blob ;
+pool:createdAt a owl:DatatypeProperty ;
+    rdfs:label "created at" ;
+    rdfs:domain pool:Object ;
     rdfs:range xsd:dateTime ;
-    rdfs:label "createdAt" ;
-    rdfs:comment "ISO-8601 timestamp of when Pool first indexed this blob. The Pool-canonical 'first observed' anchor — not filesystem mtime, not embedded EXIF." .
-
-# pool:mimeType — IANA media type. Carried at the Blob level (not on
-# subclasses) because mime-sniffing is a Blob-level operation and a blob's
-# mime fundamentally identifies its kind.
-pool:mimeType
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Blob ;
-    rdfs:range xsd:string ;
-    rdfs:label "mimeType" ;
-    rdfs:comment "IANA media type (e.g. 'image/png', 'application/pdf'). The blob's kind, in the universal vocabulary." .
-
-# =============================================================================
-# CLASS: Image — raster image subclass of Blob
-# =============================================================================
-
-pool:Image
-    a owl:Class ;
-    rdfs:subClassOf pool:Blob ;
-    lex-o:instantiation "graph-only" ;
-    lex-o:okfType "Image" ;
-    rdfs:label "Image" ;
-    rdfs:comment "A raster image (PNG, JPEG, WebP, etc.). The original Pool use case. Width/height are intrinsic to the bytes, NOT scene-level fields — those belong to the domain kit (e.g. copia:Moment). Graph-only: Pool's walker emits these directly to the graph; no human .md authoring." .
-
-# pool:width — pixel width of the decoded image. Substrate-level: it's a
-# property of the bytes, not of the scene. CoPIA's old copia:width was
-# misplaced and migrates here.
-pool:width
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Image ;
-    rdfs:range xsd:integer ;
-    rdfs:label "width" ;
-    rdfs:comment "Pixel width of the decoded image." .
-
-# pool:height — pixel height of the decoded image. Same rationale as width.
-pool:height
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Image ;
-    rdfs:range xsd:integer ;
-    rdfs:label "height" ;
-    rdfs:comment "Pixel height of the decoded image." .
-
-# =============================================================================
-# CLASS: Document — text-bearing document subclass of Blob
-# =============================================================================
-
-pool:Document
-    a owl:Class ;
-    rdfs:subClassOf pool:Blob ;
-    lex-o:instantiation "graph-only" ;
-    lex-o:okfType "Document" ;
-    rdfs:label "Document" ;
-    rdfs:comment "A document whose primary content is text. PDFs in v0.1.0. Future text-document formats (EPUB, structured HTML) ride this class. v0.1.0 stays minimal — text extraction, layout awareness, per-page structure are NOT in scope until queries justify them. Graph-only: Pool's ingest path emits these directly; no human .md authoring." .
-
-# pool:pageCount — number of pages for paginated documents (PDFs have it,
-# EPUBs eventually). Single integer; the per-page representation is a later
-# concern.
-pool:pageCount
-    a owl:DatatypeProperty ;
-    rdfs:domain pool:Document ;
-    rdfs:range xsd:integer ;
-    rdfs:label "pageCount" ;
-    rdfs:comment "Number of pages in the document." .
+    rdfs:comment "When the object was stored in Pool. Emitted by Pool::put. The canonical sort anchor for gallery/timeline reads (pool sorts by pool:createdAt, anchors on pool:cid)." .
