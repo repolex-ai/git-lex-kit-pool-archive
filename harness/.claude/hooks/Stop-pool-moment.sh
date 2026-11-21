@@ -78,8 +78,10 @@ PY
 fi
 # --- end kit-hook opt-out guard ---
 
-# Pylai, Horae's enqueue door. Historical var name kept — see header.
-POOL_SERVE_URL="${POOL_SERVE_URL:-http://127.0.0.1:1217}"
+# horaed, the Rust Horae (goodlux, 2026-11-21: the old Python Horae is retired).
+# It takes the same Pylai body at /horae/{org}/{store}/enqueue. Historical var
+# name kept — see header.
+POOL_SERVE_URL="${POOL_SERVE_URL:-http://127.0.0.1:1220}"
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 
 # Read the Stop payload (carries transcript_path).
@@ -91,11 +93,15 @@ if [ -z "$TRANSCRIPT" ]; then
     exit 0
 fi
 
-# Derive THIS soul's bare genesis_sha (the queue's soul key) from its repo. The
-# first-commit SHA is the soul's stable identity in the Pool registry. If we can't
-# resolve it (not a git repo, no commits), the enqueue still fires WITHOUT a ?soul=
-# param and the Door applies its own default — better a default than a crash.
-SOUL_GENESIS="$(git -C "$PROJECT_DIR" rev-list --max-parents=0 HEAD 2>/dev/null | tail -1)"
+# THIS soul's store, as horaed names it: {org}/{store} = the squad and username
+# in .lex/repo.yml (Subtexture Standard). Without both there is no queue to
+# address, so the hook stays silent rather than file work into someone else's.
+read_repo() { sed -n "s/^$1:[[:space:]]*//p" "$PROJECT_DIR/.lex/repo.yml" 2>/dev/null | head -1 | tr -d "\"'"; }
+SOUL_ORG="$(read_repo squad)"
+SOUL_STORE="$(read_repo username)"
+if [ -z "$SOUL_ORG" ] || [ -z "$SOUL_STORE" ]; then
+    exit 0
+fi
 
 # Build the enqueue body with stdlib python3 only (NO copia). We grab the recent
 # conversation text RAW from the JSONL transcript and hand it over as a TOP-LEVEL
@@ -147,16 +153,11 @@ print(json.dumps({
 PY
 )"
 
-# The ?soul= query param scopes the enqueue to THIS soul's queue. Built separately so
-# a missing genesis (non-git repo) still fires against the Door's default.
-QS=""
-[ -n "$SOUL_GENESIS" ] && QS="?soul=$SOUL_GENESIS"
-
-# Fire-and-forget: ONE POST to the Pool Door, detached + all output to /dev/null so
+# Fire-and-forget: ONE POST to horaed, detached + all output to /dev/null so
 # it can't hang or pollute context.
 (
     curl -s --max-time 10 -X POST \
-        "$POOL_SERVE_URL/pylai/enqueue$QS" \
+        "$POOL_SERVE_URL/horae/$SOUL_ORG/$SOUL_STORE/enqueue" \
         -H "Content-Type: application/json" \
         -d "$BODY" >/dev/null 2>&1
 ) &
