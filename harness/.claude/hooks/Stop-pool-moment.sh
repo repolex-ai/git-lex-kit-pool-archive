@@ -149,6 +149,9 @@ print(json.dumps({
     "mode": "compose_render_see",
     "payload": json.dumps(brief),
     "conversation-chunk": conversation,
+    # Every conversational render joins the Pan set "conversational"
+    # (goodlux, 2026-11-25: sets are replacing origin).
+    "set-id": "conversational",
 }))
 PY
 )"
