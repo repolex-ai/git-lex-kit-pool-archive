@@ -3,7 +3,7 @@
 # render request into the soul's render queue. This is what makes a soul render
 # its own conversations: one fast, fire-and-forget enqueue per turn.
 #
-# THE DOOR MOVED (2026-08-28, Rob's go): the enqueue now enters through PYLAI,
+# THE DOOR MOVED (2026-08-28): the enqueue now enters through PYLAI,
 # Horae's door (:1217, /pylai/enqueue) — same wire contract, same queue, same
 # ?soul= scoping; only the doorway changed. Pool keeps the landing side
 # (stamp/caption/embed) untouched. The env var keeps its historical name
@@ -14,7 +14,7 @@
 # This is the conv-render hook, moved from kit-soul to kit-pool — a soul only wants it
 # if it runs Pool. (A soul without kit-pool gets no conv-render, which is correct.)
 #
-# UNIVERSAL (Rob, Day 92): this hook depends on NOTHING but the Pool Door
+# UNIVERSAL: this hook depends on NOTHING but the Pool Door
 # (`pool serve` /queue/*, the shared infra every soul has). NO copia package, NO
 # `uv run`, NO python module import of copia, NO chevron/cast parsing. Its ONLY job:
 # grab the conversation and put it in the Pool queue. The Rust `pool worker` does ALL
@@ -78,7 +78,7 @@ PY
 fi
 # --- end kit-hook opt-out guard ---
 
-# horaed, the Rust Horae (goodlux, 2026-11-21: the old Python Horae is retired).
+# horaed, the Rust Horae (the old Python Horae is retired).
 # It takes the same Pylai body at /horae/{org}/{store}/enqueue. Historical var
 # name kept — see header.
 POOL_SERVE_URL="${POOL_SERVE_URL:-http://127.0.0.1:1220}"
@@ -149,8 +149,8 @@ print(json.dumps({
     "mode": "compose_render_see",
     "payload": json.dumps(brief),
     "conversation-chunk": conversation,
-    # Every conversational render joins the Pan set "conversational"
-    # (goodlux, 2026-11-25: sets are replacing origin).
+    # Every conversational render joins the Pan set "conversational":
+    # sets are replacing origin.
     "set-id": "conversational",
 }))
 PY
